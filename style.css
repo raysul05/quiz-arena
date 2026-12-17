@@ -446,3 +446,24 @@ tr.rank-3 { background: rgba(180, 83, 9, 0.18); }
 .td-beam.fire { opacity: 1; transform: scaleX(1); box-shadow: 0 0 10px var(--green); }
 .td-beam.mega { height: 8px; background: var(--yellow); box-shadow: 0 0 14px var(--yellow); }
 
+.mode-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mode-stat-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+
+.mode-stat-icon { font-size: 20px; }
+.mode-stat-card small { color: var(--accent); font-weight: 600; }
