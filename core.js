@@ -9,6 +9,11 @@ const SFX = {
   init() {
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
   },
+  vibrate(pattern) {
+    if (!this.muted && navigator.vibrate) {
+      navigator.vibrate(pattern);
+    }
+  },
   play(type) {
     if (this.muted) return;
     this.init();
@@ -19,6 +24,7 @@ const SFX = {
 
     const now = this.ctx.currentTime;
     if (type === "correct") {
+      this.vibrate(40);
       osc.type = "triangle";
       osc.frequency.setValueAtTime(523.25, now);
       osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
@@ -27,6 +33,7 @@ const SFX = {
       osc.start(now);
       osc.stop(now + 0.22);
     } else if (type === "wrong") {
+      this.vibrate([50, 40, 50]);
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.linearRampToValueAtTime(160, now + 0.2);
@@ -35,6 +42,7 @@ const SFX = {
       osc.start(now);
       osc.stop(now + 0.28);
     } else if (type === "finish") {
+      this.vibrate([60, 40, 120]);
       osc.type = "sine";
       osc.frequency.setValueAtTime(523.25, now);
       osc.frequency.setValueAtTime(659.25, now + 0.1);
@@ -46,6 +54,7 @@ const SFX = {
     }
   }
 };
+
 
 const CORE = {
   playerId: null,
@@ -65,6 +74,11 @@ const CORE = {
     document.getElementById(id).classList.add("active");
   },
 
+    vibrate(pattern) {
+    if (!this.muted && navigator.vibrate) {
+      navigator.vibrate(pattern);
+    }
+  },
   shuffle(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -360,6 +374,29 @@ const CORE = {
         `
         )
         .join("");
+            // Mode Popularity & Average Score
+      const stats = {
+        "Drag Race": { count: 0, totalScore: 0, countEl: "mode-sprint-count", avgEl: "mode-sprint-avg" },
+        "Vault Breaker": { count: 0, totalScore: 0, countEl: "mode-rocket-count", avgEl: "mode-rocket-avg" },
+        "Tower Defense": { count: 0, totalScore: 0, countEl: "mode-siege-count", avgEl: "mode-siege-avg" }
+      };
+
+      this.latestResults.forEach(r => {
+        if (stats[r.mode]) {
+          stats[r.mode].count++;
+          stats[r.mode].totalScore += r.correct;
+        }
+      });
+
+      const modeTotalEl = document.getElementById("admin-mode-total");
+      if (modeTotalEl) modeTotalEl.textContent = `${this.latestResults.length} finished`;
+
+      Object.values(stats).forEach(s => {
+        const cEl = document.getElementById(s.countEl);
+        const aEl = document.getElementById(s.avgEl);
+        if (cEl) cEl.textContent = `${s.count} ${s.count === 1 ? "player" : "players"}`;
+        if (aEl) aEl.textContent = s.count > 0 ? `Avg: ${(s.totalScore / s.count).toFixed(1)}/${QUESTIONS.length}` : "Avg: -";
+      });
     });
   },
 
