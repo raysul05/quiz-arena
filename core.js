@@ -284,27 +284,28 @@ const CORE = {
     this.renderQuestion();
   },
 
-  renderQuestion() {
-    const stage = document.getElementById("game-stage");
-    const qObj = this.shuffledQUESTIONS[this.state.index];
-    document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${this.shuffledQUESTIONS.length}`;
+    renderQuestion() {
+      const stage = document.getElementById("game-stage");
+      const qObj = this.shuffledQuestions[this.state.index];
+      document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${this.shuffledQuestions.length}`;
+  
+      stage.innerHTML = `
+        <div class="visual-stage" id="visual-stage"></div>
+        <div class="question-text">${qObj.q}</div>
+        <div class="options-grid">
+          ${qObj.options
+            .map((opt, idx) => `<button class="opt-btn" onclick="CORE.submitAnswer(${idx}, this)">${opt}</button>`)
+            .join("")}
+        </div>
+        <div class="feedback-bar" id="feedback-bar"></div>
+      `;
+  
+      window.GAMES[this.currentMode].renderVisual(document.getElementById("visual-stage"), this.state);
+    },
 
-    stage.innerHTML = `
-      <div class="visual-stage" id="visual-stage"></div>
-      <div class="question-text">${qObj.q}</div>
-      <div class="options-grid">
-        ${qObj.options
-          .map((opt, idx) => `<button class="opt-btn" onclick="CORE.submitAnswer(${idx}, this)">${opt}</button>`)
-          .join("")}
-      </div>
-      <div class="feedback-bar" id="feedback-bar"></div>
-    `;
-
-    window.GAMES[this.currentMode].renderVisual(document.getElementById("visual-stage"), this.state);
-  },
 
   submitAnswer(selectedIdx, btnEl) {
-    const qObj = QUESTIONS[this.state.index];
+    const qObj = this.shuffledQuestions[this.state.index];
     const allBtns = document.querySelectorAll(".opt-btn");
     allBtns.forEach(b => (b.disabled = true));
 
@@ -351,29 +352,21 @@ const CORE = {
 
   nextStep() {
     this.state.index++;
-    if (this.state.index < QUESTIONS.length) {
+    if (this.state.index < this.shuffledQuestions.length) {
       this.renderQuestion();
     } else {
       this.finishGame();
     }
   },
 
-  finishGame() {
-    resultsRef.child(this.playerId).set({
-        name: this.playerName,
-        mode: modeLabel,
-        correct: this.state.correct,
-        bestStreak: this.state.bestStreak,
-        time: totalTime
-    });
-
+    finishGame() {
     clearInterval(this.timerInterval);
     SFX.play("finish");
     const totalTime = parseFloat(((performance.now() - this.startTime) / 1000).toFixed(2));
     const modeLabel = window.GAMES[this.currentMode].name.replace(/^[^\s]+\s/, "");
 
     document.getElementById("result-summary").textContent =
-      `You finished ${modeLabel} with ${this.state.correct}/${QUESTIONS.length} correct in ${totalTime}s!`;
+      `You finished ${modeLabel} with ${this.state.correct}/${this.shuffledQuestions.length} correct in ${totalTime}s!`;
 
     if (this.playerId) {
       playersRef.child(this.playerId).update({ state: "finished" });
@@ -381,6 +374,7 @@ const CORE = {
         name: this.playerName,
         mode: modeLabel,
         correct: this.state.correct,
+        bestStreak: this.state.bestStreak,
         time: totalTime
       });
     }
@@ -407,7 +401,7 @@ const CORE = {
             <td>${i + 1}</td>
             <td>${row.name}${row.isMe ? " (You)" : ""}</td>
             <td>${row.mode}</td>
-            <td>${row.correct} / ${QUESTIONS.length}</td>
+            <td>${row.correct} / ${this.shuffledQuestions.length}</td>
             <td>${row.bestStreak >= 2 ? `🔥 ${row.bestStreak}x` : row.bestStreak || 0}</td>
             <td>${row.time.toFixed(1)}s</td>
           </tr>
