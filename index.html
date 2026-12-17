@@ -15,6 +15,7 @@
       <p>Enter your name or Matric ID to join the live waiting lobby.</p>
       <input type="text" id="player-name" placeholder="e.g. Aina / D20261012" maxlength="24" />
       <button class="btn btn-primary" id="btn-join">Join Lobby</button>
+      <p id="login-error" class="error-msg"></p>
 
       <div class="admin-toggle">
         <button class="link-btn" id="btn-open-admin">I am the Game Master (Admin)</button>
@@ -27,15 +28,31 @@
       <h2>Admin Console</h2>
       <p id="admin-status-text">Waiting for students to join...</p>
 
+      <div class="admin-stats">
+        <div class="stat-box">
+          <span class="stat-num" id="stat-lobby">0</span>
+          <span class="stat-label">In Lobby</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-playing">0</span>
+          <span class="stat-label">Playing</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-finished">0</span>
+          <span class="stat-label">Finished</span>
+        </div>
+      </div>
+
       <div class="lobby-box">
         <div class="lobby-header">
-          <strong>Students in Lobby</strong>
+          <strong>Live Student Roster</strong>
           <span id="admin-player-count">0 / 50</span>
         </div>
         <div class="player-pills" id="admin-lobby-list"></div>
       </div>
 
-      <button class="btn btn-admin" id="btn-admin-start">▶ Start Game for All Students</button>
+      <button class="btn btn-admin" id="btn-admin-start">▶ Start Game (Locks Late Joins)</button>
+      <button class="btn btn-primary" id="btn-admin-export" style="margin-top:10px;">⬇ Export Leaderboard (.csv)</button>
       <button class="btn btn-danger" id="btn-admin-reset">↺ Reset Room (Clear Players & Scores)</button>
       <button class="btn btn-outline" id="btn-admin-back">Back to Login</button>
     </section>
@@ -83,7 +100,10 @@
       <div class="hud">
         <span id="hud-mode">Mode</span>
         <span id="hud-progress">Q 1 / 10</span>
-        <span class="timer" id="hud-timer">0.0s</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="timer" id="hud-timer">0.0s</span>
+          <button class="mute-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+        </div>
       </div>
       <div id="game-stage"></div>
     </section>
@@ -110,7 +130,7 @@
     </section>
   </div>
 
-  <!-- Firebase Compat SDKs (Works directly on GitHub Pages / Vercel with no bundler) -->
+  <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
