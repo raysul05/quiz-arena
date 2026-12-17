@@ -40,11 +40,6 @@ const QUESTIONS = [
     answer: 2
   },
   {
-    q: "Which tag is used to link an external JavaScript file in HTML?",
-    options: ["<js>", "<link>", "<script>", "<import>"],
-    answer: 2
-  },
-  {
     q: "In a tie-breaker leaderboard, equal scores are ranked by fastest completion time.",
     options: ["True", "False"],
     answer: 0
