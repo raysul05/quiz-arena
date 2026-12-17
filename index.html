@@ -64,11 +64,12 @@
                 <th>Student</th>
                 <th>Mode</th>
                 <th>Score</th>
+                <th>Streak</th>
                 <th>Time</th>
               </tr>
             </thead>
             <tbody id="admin-leaderboard-body">
-              <tr><td colspan="5" style="color:var(--muted); text-align:center;">No results yet.</td></tr>
+              <tr><td colspan="6" style="color:var(--muted); text-align:center;">No results yet.</td></tr>
             </tbody>
           </table>
         </div>
@@ -123,6 +124,7 @@
       <div class="hud">
         <span id="hud-mode">Mode</span>
         <span id="hud-progress">Q 1 / 10</span>
+        <span class="streak-badge" id="hud-streak" style="display:none;">🔥 0x</span>
         <div style="display:flex; align-items:center; gap:10px;">
           <span class="timer" id="hud-timer">0.0s</span>
           <button class="mute-btn" id="btn-mute" title="Toggle Sound">🔊</button>
@@ -144,6 +146,7 @@
               <th>Student</th>
               <th>Mode</th>
               <th>Score</th>
+              <th>Streak</th>
               <th>Time</th>
             </tr>
           </thead>
