@@ -43,13 +43,24 @@
         </div>
       </div>
 
-                        <div class="qr-box">
-        <img id="admin-qr-img" alt="Scan to Join Lobby" width="130" height="130" />
-        <div>
-          <strong style="display:block; margin-bottom:4px;">Scan to Join</strong>
-          <p id="admin-join-url" style="font-size:12px; margin-bottom:0; word-break:break-all;"></p>
+        <div class="lobby-box" style="padding: 12px 16px;">
+        <button class="btn-collapse" id="btn-toggle-qr">
+          <span>📱 Show Join QR Code</span>
+          <span id="qr-arrow">▾</span>
+        </button>
+
+        <div id="qr-collapse-body" style="display: none; margin-top: 12px;">
+          <div class="qr-box" style="margin-bottom: 0;">
+            <img id="admin-qr-img" alt="Scan to Join Lobby" width="130" height="130" title="Click to zoom" style="cursor: zoom-in;" />
+            <div>
+              <strong style="display:block; margin-bottom:4px;">Scan to Join</strong>
+              <p id="admin-join-url" style="font-size:12px; margin-bottom:6px; word-break:break-all;"></p>
+              <span style="font-size:11px; color:var(--accent);">Click QR code to zoom in</span>
+            </div>
+          </div>
         </div>
       </div>
+
 
       <div class="lobby-box">
         <div class="lobby-header">
@@ -166,6 +177,15 @@
       <div id="answer-review" class="review-box" style="display:none;"></div>
     </section>
   </div>
+    <!-- QR Zoom Modal -->
+  <div id="qr-modal" class="qr-modal">
+    <div class="qr-modal-content">
+      <img id="qr-modal-img" alt="Zoomed QR Code" />
+      <p id="qr-modal-url" style="margin: 12px 0 0; color: #0f172a; font-weight: 600; font-size: 14px; word-break: break-all;"></p>
+      <span style="display:block; margin-top:6px; font-size:12px; color:#64748b;">Click anywhere to close</span>
+    </div>
+  </div>
+
 
   <!-- Firebase Compat SDKs -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
