@@ -43,7 +43,15 @@
         </div>
       </div>
 
-            <div class="lobby-box">
+                        <div class="qr-box">
+        <img id="admin-qr-img" alt="Scan to Join Lobby" width="130" height="130" />
+        <div>
+          <strong style="display:block; margin-bottom:4px;">Scan to Join</strong>
+          <p id="admin-join-url" style="font-size:12px; margin-bottom:0; word-break:break-all;"></p>
+        </div>
+      </div>
+
+      <div class="lobby-box">
         <div class="lobby-header">
           <strong>Live Student Roster</strong>
           <span id="admin-player-count">0 / 50</span>
@@ -76,10 +84,11 @@
       </div>
 
       <button class="btn btn-admin" id="btn-admin-start">▶ Start Game (Locks Late Joins)</button>
+      <button class="btn btn-warn" id="btn-admin-end">⏹ Force End Round (Send All to Leaderboard)</button>
       <button class="btn btn-primary" id="btn-admin-export" style="margin-top:10px;">⬇ Export Leaderboard (.csv)</button>
       <button class="btn btn-danger" id="btn-admin-reset">↺ Reset Room (Clear Players & Scores)</button>
       <button class="btn btn-outline" id="btn-admin-back">Back to Login</button>
-    </section>
+      </section>
 
     <!-- 3. STUDENT LOBBY SCREEN -->
     <section id="screen-lobby" class="screen">
@@ -153,6 +162,8 @@
           <tbody id="leaderboard-body"></tbody>
         </table>
       </div>
+       <button class="btn btn-outline" id="btn-toggle-review">📋 Review My Answers</button>
+      <div id="answer-review" class="review-box" style="display:none;"></div>
     </section>
   </div>
 
