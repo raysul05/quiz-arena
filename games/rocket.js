@@ -1,31 +1,51 @@
 window.GAMES = window.GAMES || {};
 window.GAMES.rocket = {
-  name: "🚀 Rocket Climb",
+  name: "💎 Vault Breaker",
   renderVisual(el, state) {
-    const km = state.correct * 10;
+    const loot = state.correct * 1000;
+    const locks = Array.from({ length: 10 }, (_, i) => {
+      let cls = "lock-node";
+      if (i < state.correct) cls += " unlocked";
+      else if (i === state.index) cls += " active";
+      return `<div class="${cls}" id="lock-${i}">${i < state.correct ? "🔓" : "🔒"}</div>`;
+    }).join("");
+
     el.innerHTML = `
-      <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-        Altitude: <strong id="vis-stat">${km} km / 100 km</strong>
+      <div class="vis-header">
+        <span>Security Locks Cracked</span>
+        <strong id="vis-stat" style="color:var(--green);">💰 $${loot.toLocaleString()}</strong>
       </div>
-      <div class="rocket-wrap">
-        <div class="altitude-bar">
-          <div class="altitude-fill" id="alt-fill" style="width:${km}%"></div>
-        </div>
-        <div class="rocket-emoji" id="rocket-emoji">🚀</div>
-      </div>
+      <div class="vault-grid" id="vault-grid">${locks}</div>
     `;
   },
+
   updateVisual(isCorrect, state) {
-    const km = state.correct * 10;
-    const fill = document.getElementById("alt-fill");
-    const rocket = document.getElementById("rocket-emoji");
     const stat = document.getElementById("vis-stat");
-    if (fill) fill.style.width = `${km}%`;
-    if (stat) stat.textContent = `${km} km / 100 km`;
-    if (rocket && isCorrect) {
-      rocket.style.transform = "scale(1.25) rotate(-10deg)";
-      setTimeout(() => (rocket.style.transform = "scale(1)"), 250);
+    const grid = document.getElementById("vault-grid");
+    const node = document.getElementById(`lock-${state.index}`);
+    const loot = state.correct * 1000;
+
+    if (stat) stat.textContent = `💰 $${loot.toLocaleString()}`;
+
+    if (isCorrect) {
+      if (node) {
+        node.classList.remove("active");
+        node.classList.add("unlocked");
+        node.textContent = "🔓";
+      }
+      return state.streak >= 3
+        ? "💎 MASTER CRACKER! Laser bypassed instantly!"
+        : "🟢 Lock bypassed! +$1,000 loot secured";
+    } else {
+      if (grid) {
+        grid.classList.add("alarm-flash");
+        setTimeout(() => grid.classList.remove("alarm-flash"), 500);
+      }
+      if (node) {
+        node.classList.add("failed");
+        node.textContent = "🚨";
+      }
+      return "🔴 Alarm triggered! Moving to next lock...";
     }
-    return isCorrect ? "🔥 Thrusters fired! +10 km altitude" : "⚪ Stage detached quietly — altitude held";
   }
 };
