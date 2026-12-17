@@ -157,6 +157,24 @@ const CORE = {
       const box = document.getElementById("answer-review");
       box.style.display = box.style.display === "none" ? "block" : "none";
     });
+        // Collapsible QR Toggle
+    document.getElementById("btn-toggle-qr").addEventListener("click", () => {
+      const body = document.getElementById("qr-collapse-body");
+      const arrow = document.getElementById("qr-arrow");
+      const isHidden = body.style.display === "none";
+      body.style.display = isHidden ? "block" : "none";
+      arrow.textContent = isHidden ? "▴" : "▾";
+    });
+
+    // Click QR to Zoom / Click modal to Close
+    document.getElementById("admin-qr-img").addEventListener("click", () => {
+      document.getElementById("qr-modal").classList.add("active");
+    });
+
+    document.getElementById("qr-modal").addEventListener("click", () => {
+      document.getElementById("qr-modal").classList.remove("active");
+    });
+
 
     // Admin Controls
     document.getElementById("btn-open-admin").addEventListener("click", () => {
@@ -210,15 +228,23 @@ const CORE = {
     this.tryRestoreSession();
   },
 
-  renderAdminQR() {
+   renderAdminQR() {
     const url = window.location.href.split("?")[0];
     const urlEl = document.getElementById("admin-join-url");
     const imgEl = document.getElementById("admin-qr-img");
+    const modalImg = document.getElementById("qr-modal-img");
+    const modalUrl = document.getElementById("qr-modal-url");
+
     if (urlEl) urlEl.textContent = url;
+    if (modalUrl) modalUrl.textContent = url;
     if (imgEl) {
       imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}`;
     }
+    if (modalImg) {
+      modalImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(url)}`;
+    }
   },
+
 
   attachStatusListener() {
     statusRef.off("value");
