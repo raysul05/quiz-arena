@@ -217,7 +217,7 @@ const CORE = {
       if (!tbody) return;
 
       if (this.latestResults.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">No results yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted); text-align:center;">No results yet.</td></tr>`;
         return;
       }
 
@@ -229,6 +229,7 @@ const CORE = {
             <td>${row.name}</td>
             <td>${row.mode}</td>
             <td>${row.correct} / ${QUESTIONS.length}</td>
+            <td>${row.bestStreak >= 2 ? `🔥 ${row.bestStreak}x` : row.bestStreak || 0}</td>
             <td>${row.time.toFixed(1)}s</td>
           </tr>
         `
@@ -242,10 +243,11 @@ const CORE = {
       alert("No finished results to export yet.");
       return;
     }
-    const header = "Rank,Student,Mode,Correct,Total,Time(s)\n";
+    const header = "Rank,Student,Mode,Correct,Total,BestStreak,Time(s)\n";
     const rows = this.latestResults
-      .map((r, i) => `${i + 1},"${r.name.replace(/"/g, '""')}","${r.mode}",${r.correct},${QUESTIONS.length},${r.time.toFixed(2)}`)
+      .map((r, i) => `${i + 1},"${r.name.replace(/"/g, '""')}","${r.mode}",${r.correct},${QUESTIONS.length},${r.bestStreak || 0},${r.time.toFixed(2)}`)
       .join("\n");
+
 
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -262,6 +264,11 @@ const CORE = {
     this.shuffledQuestions = this.shuffle(QUESTIONS);
     document.getElementById("hud-mode").textContent = window.GAMES[modeKey].name;
     this.showScreen("screen-game");
+    //streak
+    this.state = { index: 0, correct: 0, streak: 0, bestStreak: 0 };
+    const streakEl = document.getElementById("hud-streak");
+    if (streakEl) streakEl.style.display = "none";
+
 
     if (this.playerId) {
       playersRef.child(this.playerId).update({ state: "playing" });
@@ -306,6 +313,21 @@ const CORE = {
 
     if (isCorrect) {
       this.state.correct++;
+      //streak
+      this.state.streak++;
+      if (this.state.streak > this.state.bestStreak) {
+        this.state.bestStreak = this.state.streak;
+      }
+      const streakEl = document.getElementById("hud-streak");
+      if (streakEl) {
+        if (this.state.streak >= 2) {
+          streakEl.textContent = `🔥 ${this.state.streak}x`;
+          streakEl.style.display = "inline-block";
+        } else {
+          streakEl.style.display = "none";
+        }
+      }
+      
       btnEl.classList.add("correct");
       SFX.play("correct");
       const msg = window.GAMES[this.currentMode].updateVisual(true, this.state);
@@ -313,6 +335,10 @@ const CORE = {
       feedback.textContent = msg;
       setTimeout(() => this.nextStep(), 350);
     } else {
+      this.state.streak = 0;
+      const streakEl = document.getElementById("hud-streak");
+      if (streakEl) streakEl.style.display = "none";
+      
       btnEl.classList.add("wrong");
       allBtns[qObj.answer].classList.add("correct");
       SFX.play("wrong");
@@ -333,6 +359,14 @@ const CORE = {
   },
 
   finishGame() {
+    resultsRef.child(this.playerId).set({
+        name: this.playerName,
+        mode: modeLabel,
+        correct: this.state.correct,
+        bestStreak: this.state.bestStreak,
+        time: totalTime
+    });
+
     clearInterval(this.timerInterval);
     SFX.play("finish");
     const totalTime = parseFloat(((performance.now() - this.startTime) / 1000).toFixed(2));
@@ -374,6 +408,7 @@ const CORE = {
             <td>${row.name}${row.isMe ? " (You)" : ""}</td>
             <td>${row.mode}</td>
             <td>${row.correct} / ${QUESTIONS.length}</td>
+            <td>${row.bestStreak >= 2 ? `🔥 ${row.bestStreak}x` : row.bestStreak || 0}</td>
             <td>${row.time.toFixed(1)}s</td>
           </tr>
         `
