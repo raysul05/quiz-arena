@@ -1,37 +1,60 @@
 window.GAMES = window.GAMES || {};
 window.GAMES.siege = {
-  name: "🏰 Castle Siege",
+  name: "🛡️ Tower Defense",
   renderVisual(el, state) {
-    const hp = Math.max(0, 100 - state.correct * 10);
+    const mistakes = Math.max(0, state.index - state.correct);
+    const shieldHp = Math.max(0, 100 - mistakes * 10);
+
     el.innerHTML = `
-      <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
-        Fortress HP: <strong id="vis-stat">${hp}%</strong>
+      <div class="vis-header">
+        <span>Wave ${state.index + 1} / 10</span>
+        <strong id="vis-stat">Shield: ${shieldHp}%</strong>
       </div>
-      <div class="siege-wrap">
-        <span>💣</span>
-        <span style="font-size:20px; color:var(--muted);">━━━━━━━━►</span>
-        <span id="castle-icon">${hp === 0 ? "💥" : "🏰"}</span>
+      <div class="td-lane">
+        <div class="td-base" id="td-base">🛡️</div>
+        <div class="td-beam" id="td-beam"></div>
+        <div class="td-enemy" id="td-enemy">👾</div>
       </div>
       <div class="castle-hp">
-        <div class="castle-hp-fill" id="castle-hp-fill" style="width:${hp}%"></div>
+        <div class="castle-hp-fill" id="shield-fill" style="width:${shieldHp}%; background: var(--accent);"></div>
       </div>
     `;
   },
+
   updateVisual(isCorrect, state) {
-    const hp = Math.max(0, 100 - state.correct * 10);
-    const fill = document.getElementById("castle-hp-fill");
-    const icon = document.getElementById("castle-icon");
+    const beam = document.getElementById("td-beam");
+    const enemy = document.getElementById("td-enemy");
+    const base = document.getElementById("td-base");
+    const fill = document.getElementById("shield-fill");
     const stat = document.getElementById("vis-stat");
-    if (fill) fill.style.width = `${hp}%`;
-    if (stat) stat.textContent = `${hp}%`;
-    if (icon) {
-      icon.textContent = hp === 0 ? "💥" : "🏰";
-      if (isCorrect) {
-        icon.classList.remove("shake");
-        void icon.offsetWidth;
-        icon.classList.add("shake");
+
+    const mistakesAfter = Math.max(0, state.index + 1 - state.correct);
+    const shieldHp = Math.max(0, 100 - mistakesAfter * 10);
+
+    if (isCorrect) {
+      if (beam) {
+        beam.classList.add("fire");
+        if (state.streak >= 3) beam.classList.add("mega");
       }
+      if (enemy) {
+        setTimeout(() => {
+          enemy.textContent = "💥";
+          enemy.classList.add("dead");
+        }, 120);
+      }
+      return state.streak >= 3
+        ? "⚡ MEGA BEAM! Wave obliterated!"
+        : "🎯 Direct hit! Enemy wave destroyed!";
+    } else {
+      if (enemy) enemy.classList.add("charge");
+      if (base) {
+        setTimeout(() => {
+          base.classList.add("shake");
+          if (fill) fill.style.width = `${shieldHp}%`;
+          if (stat) stat.textContent = `Shield: ${shieldHp}%`;
+        }, 180);
+      }
+      return "💥 Breach! Shield took -10% damage!";
     }
-    return isCorrect ? "🎯 Direct hit! -10% Castle HP" : "💦 Missed into the moat! Reloading...";
   }
 };
