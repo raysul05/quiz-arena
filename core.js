@@ -57,11 +57,23 @@ const CORE = {
   state: { index: 0, correct: 0 },
   hasStarted: false,
   latestResults: [],
+  shuffledQuestions: [],
+
 
   showScreen(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById(id).classList.add("active");
   },
+
+  shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+  },
+
 
   init() {
     document.getElementById("btn-join").addEventListener("click", () => this.joinLobby());
@@ -108,7 +120,7 @@ const CORE = {
       this.showScreen("screen-login");
     });
 
-    // Game Selection Cards
+    // Game ion Cards
     document.querySelectorAll(".game-card").forEach(card => {
       card.addEventListener("click", () => this.selectGame(card.dataset.mode));
     });
@@ -247,6 +259,7 @@ const CORE = {
   selectGame(modeKey) {
     this.currentMode = modeKey;
     this.state = { index: 0, correct: 0 };
+    this.shuffledQuestions = this.shuffle(QUESTIONS);
     document.getElementById("hud-mode").textContent = window.GAMES[modeKey].name;
     this.showScreen("screen-game");
 
@@ -266,8 +279,8 @@ const CORE = {
 
   renderQuestion() {
     const stage = document.getElementById("game-stage");
-    const qObj = QUESTIONS[this.state.index];
-    document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${QUESTIONS.length}`;
+    const qObj = this.shuffledQUESTIONS[this.state.index];
+    document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${this.shuffledQUESTIONS.length}`;
 
     stage.innerHTML = `
       <div class="visual-stage" id="visual-stage"></div>
