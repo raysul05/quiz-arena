@@ -43,12 +43,35 @@
         </div>
       </div>
 
-      <div class="lobby-box">
+            <div class="lobby-box">
         <div class="lobby-header">
           <strong>Live Student Roster</strong>
           <span id="admin-player-count">0 / 50</span>
         </div>
         <div class="player-pills" id="admin-lobby-list"></div>
+      </div>
+
+      <div class="lobby-box">
+        <div class="lobby-header">
+          <strong>Live Leaderboard</strong>
+          <span id="admin-leaderboard-count">0 finished</span>
+        </div>
+        <div class="table-wrap" style="max-height: 240px; margin-top: 8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Mode</th>
+                <th>Score</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="admin-leaderboard-body">
+              <tr><td colspan="5" style="color:var(--muted); text-align:center;">No results yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <button class="btn btn-admin" id="btn-admin-start">▶ Start Game (Locks Late Joins)</button>
