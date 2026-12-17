@@ -3,7 +3,6 @@ const playersRef = db.ref("room/players");
 const resultsRef = db.ref("room/results");
 const statusRef = db.ref("room/status");
 
-/* Lightweight Sound Engine (No MP3 files needed) */
 const SFX = {
   ctx: null,
   muted: false,
@@ -21,8 +20,8 @@ const SFX = {
     const now = this.ctx.currentTime;
     if (type === "correct") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(523.25, now); // C5
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.start(now);
@@ -54,11 +53,12 @@ const CORE = {
   currentMode: null,
   startTime: 0,
   timerInterval: null,
-  state: { index: 0, correct: 0 },
+  state: { index: 0, correct: 0, streak: 0, bestStreak: 0 },
   hasStarted: false,
+  isFinished: false,
   latestResults: [],
   shuffledQuestions: [],
-
+  answerHistory: [],
 
   showScreen(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
@@ -66,14 +66,84 @@ const CORE = {
   },
 
   shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   },
 
+  rankBadge(index) {
+    if (index === 0) return "🥇 1";
+    if (index === 1) return "🥈 2";
+    if (index === 2) return "🥉 3";
+    return index + 1;
+  },
+
+  rankClass(index) {
+    if (index === 0) return "rank-1";
+    if (index === 1) return "rank-2";
+    if (index === 2) return "rank-3";
+    return "";
+  },
+
+  saveSession() {
+    if (!this.playerId) return;
+    sessionStorage.setItem(
+      "quiz_arena_session",
+      JSON.stringify({
+        playerId: this.playerId,
+        playerName: this.playerName,
+        currentMode: this.currentMode,
+        state: this.state,
+        startTime: this.startTime,
+        hasStarted: this.hasStarted,
+        isFinished: this.isFinished,
+        shuffledQuestions: this.shuffledQuestions,
+        answerHistory: this.answerHistory
+      })
+    );
+  },
+
+  async tryRestoreSession() {
+    const raw = sessionStorage.getItem("quiz_arena_session");
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw);
+      const statusSnap = await statusRef.once("value");
+      const status = statusSnap.val();
+      if (!status || status === "waiting") {
+        sessionStorage.removeItem("quiz_arena_session");
+        return;
+      }
+
+      this.playerId = saved.playerId;
+      this.playerName = saved.playerName;
+      this.currentMode = saved.currentMode;
+      this.state = saved.state || { index: 0, correct: 0, streak: 0, bestStreak: 0 };
+      this.startTime = saved.startTime || performance.now();
+      this.hasStarted = saved.hasStarted;
+      this.isFinished = saved.isFinished;
+      this.shuffledQuestions = saved.shuffledQuestions || [];
+      this.answerHistory = saved.answerHistory || [];
+
+      this.attachStatusListener();
+
+      if (this.isFinished || status === "ended") {
+        this.finishGame(status === "ended");
+      } else if (this.currentMode && this.shuffledQuestions.length) {
+        document.getElementById("hud-mode").textContent = window.GAMES[this.currentMode].name;
+        this.showScreen("screen-game");
+        this.startTimer();
+        this.renderQuestion();
+      } else if (status === "started") {
+        this.showScreen("screen-select");
+      }
+    } catch {
+      sessionStorage.removeItem("quiz_arena_session");
+    }
+  },
 
   init() {
     document.getElementById("btn-join").addEventListener("click", () => this.joinLobby());
@@ -83,11 +153,17 @@ const CORE = {
       e.target.textContent = SFX.muted ? "🔇" : "🔊";
     });
 
+    document.getElementById("btn-toggle-review").addEventListener("click", () => {
+      const box = document.getElementById("answer-review");
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    });
+
     // Admin Controls
     document.getElementById("btn-open-admin").addEventListener("click", () => {
       const pin = prompt("Enter Game Master PIN:");
       if (pin === ADMIN_PIN) {
         this.showScreen("screen-admin");
+        this.renderAdminQR();
         this.listenAdminDashboard();
       } else if (pin !== null) {
         alert("Incorrect PIN.");
@@ -100,9 +176,16 @@ const CORE = {
         "Game STARTED & locked! New late joins are blocked.";
     });
 
+    document.getElementById("btn-admin-end").addEventListener("click", () => {
+      if (!confirm("Force-end the round now and send all playing students to the leaderboard?")) return;
+      statusRef.set("ended");
+      document.getElementById("admin-status-text").textContent =
+        "Round ENDED by Game Master. Showing final leaderboard.";
+    });
+
     document.getElementById("btn-admin-export").addEventListener("click", () => this.exportCSV());
 
-        document.getElementById("btn-admin-reset").addEventListener("click", async () => {
+    document.getElementById("btn-admin-reset").addEventListener("click", async () => {
       if (!confirm("Clear all players and leaderboard scores for a new round?")) return;
       try {
         await Promise.all([
@@ -120,9 +203,34 @@ const CORE = {
       this.showScreen("screen-login");
     });
 
-    // Game ion Cards
     document.querySelectorAll(".game-card").forEach(card => {
       card.addEventListener("click", () => this.selectGame(card.dataset.mode));
+    });
+
+    this.tryRestoreSession();
+  },
+
+  renderAdminQR() {
+    const url = window.location.href.split("?")[0];
+    const urlEl = document.getElementById("admin-join-url");
+    const imgEl = document.getElementById("admin-qr-img");
+    if (urlEl) urlEl.textContent = url;
+    if (imgEl) {
+      imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(url)}`;
+    }
+  },
+
+  attachStatusListener() {
+    statusRef.off("value");
+    statusRef.on("value", snap => {
+      const status = snap.val();
+      if (status === "started" && !this.hasStarted) {
+        this.hasStarted = true;
+        this.saveSession();
+        this.showScreen("screen-select");
+      } else if (status === "ended" && !this.isFinished && this.hasStarted) {
+        this.finishGame(true);
+      }
     });
   },
 
@@ -136,14 +244,13 @@ const CORE = {
       return;
     }
 
-    // Late-join lock check
     const statusSnap = await statusRef.once("value");
-    if (statusSnap.val() === "started") {
-      errEl.textContent = "This round has already started. Wait for the Game Master to reset.";
+    const status = statusSnap.val();
+    if (status === "started" || status === "ended") {
+      errEl.textContent = "This round is locked. Wait for the Game Master to reset.";
       return;
     }
 
-    // Duplicate-name check (case-insensitive)
     const playersSnap = await playersRef.once("value");
     const existing = Object.values(playersSnap.val() || {});
     if (existing.some(p => p.name.toLowerCase() === input.toLowerCase())) {
@@ -154,19 +261,12 @@ const CORE = {
     this.playerName = input;
     const newRef = playersRef.push();
     this.playerId = newRef.key;
-    newRef.set({ name: this.playerName, state: "lobby", joinedAt: Date.now() });
+    newRef.set({ name: this.playerName, state: "lobby", progress: 0, joinedAt: Date.now() });
 
-    newRef.onDisconnect().remove();
-
+    this.saveSession();
     this.showScreen("screen-lobby");
     this.listenStudentLobby();
-
-    statusRef.on("value", snap => {
-      if (snap.val() === "started" && !this.hasStarted) {
-        this.hasStarted = true;
-        this.showScreen("screen-select");
-      }
-    });
+    this.attachStatusListener();
   },
 
   listenStudentLobby() {
@@ -180,7 +280,6 @@ const CORE = {
   },
 
   listenAdminDashboard() {
-    // Track player states
     playersRef.on("value", snap => {
       const entries = Object.entries(snap.val() || {});
       let lobby = 0, playing = 0, finished = 0;
@@ -192,8 +291,9 @@ const CORE = {
           if (st === "lobby") lobby++;
           else if (st === "playing") playing++;
           else if (st === "finished") finished++;
+          const prog = st === "playing" && p.progress ? ` (Q${p.progress}/${QUESTIONS.length})` : "";
           const label = st === "finished" ? "✓" : st === "playing" ? "▶" : "•";
-          return `<span class="pill ${st}">${label} ${p.name}</span>`;
+          return `<span class="pill ${st}">${label} ${p.name}${prog}</span>`;
         })
         .join("");
 
@@ -202,7 +302,6 @@ const CORE = {
       document.getElementById("stat-finished").textContent = finished;
     });
 
-    // Keep latest results synced for Admin Leaderboard & CSV export
     resultsRef.on("value", snap => {
       const data = snap.val() || {};
       this.latestResults = Object.values(data).sort((a, b) => {
@@ -224,8 +323,8 @@ const CORE = {
       tbody.innerHTML = this.latestResults
         .map(
           (row, i) => `
-          <tr>
-            <td>${i + 1}</td>
+          <tr class="${this.rankClass(i)}">
+            <td>${this.rankBadge(i)}</td>
             <td>${row.name}</td>
             <td>${row.mode}</td>
             <td>${row.correct} / ${QUESTIONS.length}</td>
@@ -248,7 +347,6 @@ const CORE = {
       .map((r, i) => `${i + 1},"${r.name.replace(/"/g, '""')}","${r.mode}",${r.correct},${QUESTIONS.length},${r.bestStreak || 0},${r.time.toFixed(2)}`)
       .join("\n");
 
-
     const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -258,51 +356,58 @@ const CORE = {
     URL.revokeObjectURL(url);
   },
 
-  selectGame(modeKey) {
-    this.currentMode = modeKey;
-    this.state = { index: 0, correct: 0 };
-    this.shuffledQuestions = this.shuffle(QUESTIONS);
-    document.getElementById("hud-mode").textContent = window.GAMES[modeKey].name;
-    this.showScreen("screen-game");
-    //streak
-    this.state = { index: 0, correct: 0, streak: 0, bestStreak: 0 };
-    const streakEl = document.getElementById("hud-streak");
-    if (streakEl) streakEl.style.display = "none";
-
-
-    if (this.playerId) {
-      playersRef.child(this.playerId).update({ state: "playing" });
-    }
-
-    this.startTime = performance.now();
+  startTimer() {
     clearInterval(this.timerInterval);
     this.timerInterval = setInterval(() => {
       const elapsed = ((performance.now() - this.startTime) / 1000).toFixed(1);
       document.getElementById("hud-timer").textContent = `${elapsed}s`;
     }, 100);
+  },
 
+  selectGame(modeKey) {
+    this.currentMode = modeKey;
+    this.state = { index: 0, correct: 0, streak: 0, bestStreak: 0 };
+    this.shuffledQuestions = this.shuffle(QUESTIONS);
+    this.answerHistory = [];
+
+    const streakEl = document.getElementById("hud-streak");
+    if (streakEl) streakEl.style.display = "none";
+
+    document.getElementById("hud-mode").textContent = window.GAMES[modeKey].name;
+    this.showScreen("screen-game");
+
+    if (this.playerId) {
+      playersRef.child(this.playerId).update({ state: "playing", progress: 1 });
+    }
+
+    this.startTime = performance.now();
+    this.saveSession();
+    this.startTimer();
     this.renderQuestion();
   },
 
-    renderQuestion() {
-      const stage = document.getElementById("game-stage");
-      const qObj = this.shuffledQuestions[this.state.index];
-      document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${this.shuffledQuestions.length}`;
-  
-      stage.innerHTML = `
-        <div class="visual-stage" id="visual-stage"></div>
-        <div class="question-text">${qObj.q}</div>
-        <div class="options-grid">
-          ${qObj.options
-            .map((opt, idx) => `<button class="opt-btn" onclick="CORE.submitAnswer(${idx}, this)">${opt}</button>`)
-            .join("")}
-        </div>
-        <div class="feedback-bar" id="feedback-bar"></div>
-      `;
-  
-      window.GAMES[this.currentMode].renderVisual(document.getElementById("visual-stage"), this.state);
-    },
+  renderQuestion() {
+    const stage = document.getElementById("game-stage");
+    const qObj = this.shuffledQuestions[this.state.index];
+    document.getElementById("hud-progress").textContent = `Q ${this.state.index + 1} / ${this.shuffledQuestions.length}`;
 
+    if (this.playerId) {
+      playersRef.child(this.playerId).update({ progress: this.state.index + 1 });
+    }
+
+    stage.innerHTML = `
+      <div class="visual-stage" id="visual-stage"></div>
+      <div class="question-text">${qObj.q}</div>
+      <div class="options-grid">
+        ${qObj.options
+          .map((opt, idx) => `<button class="opt-btn" onclick="CORE.submitAnswer(${idx}, this)">${opt}</button>`)
+          .join("")}
+      </div>
+      <div class="feedback-bar" id="feedback-bar"></div>
+    `;
+
+    window.GAMES[this.currentMode].renderVisual(document.getElementById("visual-stage"), this.state);
+  },
 
   submitAnswer(selectedIdx, btnEl) {
     const qObj = this.shuffledQuestions[this.state.index];
@@ -310,16 +415,20 @@ const CORE = {
     allBtns.forEach(b => (b.disabled = true));
 
     const isCorrect = selectedIdx === qObj.answer;
+    this.answerHistory.push({
+      q: qObj.q,
+      chosen: qObj.options[selectedIdx],
+      correctAns: qObj.options[qObj.answer],
+      isCorrect
+    });
+
     const feedback = document.getElementById("feedback-bar");
+    const streakEl = document.getElementById("hud-streak");
 
     if (isCorrect) {
       this.state.correct++;
-      //streak
       this.state.streak++;
-      if (this.state.streak > this.state.bestStreak) {
-        this.state.bestStreak = this.state.streak;
-      }
-      const streakEl = document.getElementById("hud-streak");
+      if (this.state.streak > this.state.bestStreak) this.state.bestStreak = this.state.streak;
       if (streakEl) {
         if (this.state.streak >= 2) {
           streakEl.textContent = `🔥 ${this.state.streak}x`;
@@ -328,57 +437,88 @@ const CORE = {
           streakEl.style.display = "none";
         }
       }
-      
+
       btnEl.classList.add("correct");
       SFX.play("correct");
       const msg = window.GAMES[this.currentMode].updateVisual(true, this.state);
       feedback.style.color = "var(--green)";
       feedback.textContent = msg;
+      this.saveSession();
       setTimeout(() => this.nextStep(), 350);
     } else {
       this.state.streak = 0;
-      const streakEl = document.getElementById("hud-streak");
       if (streakEl) streakEl.style.display = "none";
-      
+
       btnEl.classList.add("wrong");
       allBtns[qObj.answer].classList.add("correct");
       SFX.play("wrong");
       const msg = window.GAMES[this.currentMode].updateVisual(false, this.state);
       feedback.style.color = "var(--red)";
       feedback.textContent = `${msg} (+1.0s penalty delay)`;
+      this.saveSession();
       setTimeout(() => this.nextStep(), 1000);
     }
   },
 
   nextStep() {
+    if (this.isFinished) return;
     this.state.index++;
     if (this.state.index < this.shuffledQuestions.length) {
+      this.saveSession();
       this.renderQuestion();
     } else {
-      this.finishGame();
+      this.finishGame(false);
     }
   },
 
-    finishGame() {
+  renderAnswerReview() {
+    const box = document.getElementById("answer-review");
+    if (!box) return;
+    if (!this.answerHistory.length) {
+      box.innerHTML = `<p style="margin:0; font-size:13px;">No answers recorded.</p>`;
+      return;
+    }
+    box.innerHTML = this.answerHistory
+      .map(
+        (item, i) => `
+        <div class="review-item">
+          <div><strong>Q${i + 1}:</strong> ${item.q}</div>
+          <div class="${item.isCorrect ? "review-ok" : "review-bad"}">
+            ${item.isCorrect ? "✓" : "✗"} Your answer: ${item.chosen}
+            ${!item.isCorrect ? ` • Correct: ${item.correctAns}` : ""}
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  },
+
+  finishGame(forced = false) {
+    if (this.isFinished) return;
+    this.isFinished = true;
     clearInterval(this.timerInterval);
     SFX.play("finish");
-    const totalTime = parseFloat(((performance.now() - this.startTime) / 1000).toFixed(2));
-    const modeLabel = window.GAMES[this.currentMode].name.replace(/^[^\s]+\s/, "");
 
-    document.getElementById("result-summary").textContent =
-      `You finished ${modeLabel} with ${this.state.correct}/${this.shuffledQuestions.length} correct in ${totalTime}s!`;
+    const totalTime = parseFloat(Math.max(0.1, (performance.now() - this.startTime) / 1000).toFixed(2));
+    const modeLabel = this.currentMode ? window.GAMES[this.currentMode].name.replace(/^[^\s]+\s/, "") : "Lobby";
+
+    document.getElementById("result-summary").textContent = forced
+      ? `Round ended by Game Master! You scored ${this.state.correct}/${QUESTIONS.length} in ${totalTime}s.`
+      : `You finished ${modeLabel} with ${this.state.correct}/${QUESTIONS.length} correct in ${totalTime}s!`;
 
     if (this.playerId) {
-      playersRef.child(this.playerId).update({ state: "finished" });
+      playersRef.child(this.playerId).update({ state: "finished", progress: QUESTIONS.length });
       resultsRef.child(this.playerId).set({
         name: this.playerName,
         mode: modeLabel,
         correct: this.state.correct,
-        bestStreak: this.state.bestStreak,
+        bestStreak: this.state.bestStreak || 0,
         time: totalTime
       });
     }
 
+    this.saveSession();
+    this.renderAnswerReview();
     this.showScreen("screen-leaderboard");
 
     resultsRef.on("value", snap => {
@@ -397,11 +537,11 @@ const CORE = {
       document.getElementById("leaderboard-body").innerHTML = board
         .map(
           (row, i) => `
-          <tr class="${row.isMe ? "highlight" : ""}">
-            <td>${i + 1}</td>
+          <tr class="${this.rankClass(i)} ${row.isMe ? "highlight" : ""}">
+            <td>${this.rankBadge(i)}</td>
             <td>${row.name}${row.isMe ? " (You)" : ""}</td>
             <td>${row.mode}</td>
-            <td>${row.correct} / ${this.shuffledQuestions.length}</td>
+            <td>${row.correct} / ${QUESTIONS.length}</td>
             <td>${row.bestStreak >= 2 ? `🔥 ${row.bestStreak}x` : row.bestStreak || 0}</td>
             <td>${row.time.toFixed(1)}s</td>
           </tr>
