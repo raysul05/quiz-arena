@@ -190,15 +190,40 @@ const CORE = {
       document.getElementById("stat-finished").textContent = finished;
     });
 
-    // Keep latest results synced for CSV export
+    // Keep latest results synced for Admin Leaderboard & CSV export
     resultsRef.on("value", snap => {
       const data = snap.val() || {};
       this.latestResults = Object.values(data).sort((a, b) => {
         if (b.correct !== a.correct) return b.correct - a.correct;
         return a.time - b.time;
       });
+
+      const countEl = document.getElementById("admin-leaderboard-count");
+      const tbody = document.getElementById("admin-leaderboard-body");
+
+      if (countEl) countEl.textContent = `${this.latestResults.length} finished`;
+      if (!tbody) return;
+
+      if (this.latestResults.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted); text-align:center;">No results yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = this.latestResults
+        .map(
+          (row, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${row.name}</td>
+            <td>${row.mode}</td>
+            <td>${row.correct} / ${QUESTIONS.length}</td>
+            <td>${row.time.toFixed(1)}s</td>
+          </tr>
+        `
+        )
+        .join("");
     });
-  },
+
 
   exportCSV() {
     if (!this.latestResults.length) {
