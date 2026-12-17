@@ -223,7 +223,7 @@ const CORE = {
         )
         .join("");
     });
-
+  },
 
   exportCSV() {
     if (!this.latestResults.length) {
