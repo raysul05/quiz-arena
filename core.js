@@ -3,6 +3,51 @@ const playersRef = db.ref("room/players");
 const resultsRef = db.ref("room/results");
 const statusRef = db.ref("room/status");
 
+/* Lightweight Sound Engine (No MP3 files needed) */
+const SFX = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  },
+  play(type) {
+    if (this.muted) return;
+    this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    const now = this.ctx.currentTime;
+    if (type === "correct") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(523.25, now); // C5
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12); // G5
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === "wrong") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(160, now + 0.2);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } else if (type === "finish") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    }
+  }
+};
+
 const CORE = {
   playerId: null,
   playerName: "",
@@ -11,6 +56,7 @@ const CORE = {
   timerInterval: null,
   state: { index: 0, correct: 0 },
   hasStarted: false,
+  latestResults: [],
 
   showScreen(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
@@ -18,15 +64,19 @@ const CORE = {
   },
 
   init() {
-    // Student Join
     document.getElementById("btn-join").addEventListener("click", () => this.joinLobby());
+
+    document.getElementById("btn-mute").addEventListener("click", e => {
+      SFX.muted = !SFX.muted;
+      e.target.textContent = SFX.muted ? "🔇" : "🔊";
+    });
 
     // Admin Controls
     document.getElementById("btn-open-admin").addEventListener("click", () => {
       const pin = prompt("Enter Game Master PIN:");
       if (pin === ADMIN_PIN) {
         this.showScreen("screen-admin");
-        this.listenLobby("admin-lobby-list", "admin-player-count");
+        this.listenAdminDashboard();
       } else if (pin !== null) {
         alert("Incorrect PIN.");
       }
@@ -34,8 +84,11 @@ const CORE = {
 
     document.getElementById("btn-admin-start").addEventListener("click", () => {
       statusRef.set("started");
-      document.getElementById("admin-status-text").textContent = "Game STARTED! Students are playing now.";
+      document.getElementById("admin-status-text").textContent =
+        "Game STARTED & locked! New late joins are blocked.";
     });
+
+    document.getElementById("btn-admin-export").addEventListener("click", () => this.exportCSV());
 
     document.getElementById("btn-admin-reset").addEventListener("click", () => {
       if (confirm("Clear all players and leaderboard scores for a new round?")) {
@@ -54,40 +107,109 @@ const CORE = {
     });
   },
 
-  joinLobby() {
+  async joinLobby() {
+    const errEl = document.getElementById("login-error");
+    errEl.textContent = "";
+
     const input = document.getElementById("player-name").value.trim();
-    if (!input) return alert("Please enter your name or Matric ID.");
+    if (!input) {
+      errEl.textContent = "Please enter your name or Matric ID.";
+      return;
+    }
+
+    // Late-join lock check
+    const statusSnap = await statusRef.once("value");
+    if (statusSnap.val() === "started") {
+      errEl.textContent = "This round has already started. Wait for the Game Master to reset.";
+      return;
+    }
+
+    // Duplicate-name check (case-insensitive)
+    const playersSnap = await playersRef.once("value");
+    const existing = Object.values(playersSnap.val() || {});
+    if (existing.some(p => p.name.toLowerCase() === input.toLowerCase())) {
+      errEl.textContent = "That name or Matric ID is already in the lobby.";
+      return;
+    }
 
     this.playerName = input;
     const newRef = playersRef.push();
     this.playerId = newRef.key;
-    newRef.set({ name: this.playerName, joinedAt: Date.now() });
+    newRef.set({ name: this.playerName, state: "lobby", joinedAt: Date.now() });
 
-    // Auto-remove if tab closes before game starts
     newRef.onDisconnect().remove();
 
     this.showScreen("screen-lobby");
-    this.listenLobby("lobby-list", "player-count");
+    this.listenStudentLobby();
 
-    // Listen for Admin clicking "Start"
     statusRef.on("value", snap => {
-      const status = snap.val();
-      if (status === "started" && !this.hasStarted) {
+      if (snap.val() === "started" && !this.hasStarted) {
         this.hasStarted = true;
         this.showScreen("screen-select");
       }
     });
   },
 
-  listenLobby(listId, countId) {
+  listenStudentLobby() {
     playersRef.on("value", snap => {
-      const data = snap.val() || {};
-      const entries = Object.entries(data);
-      document.getElementById(countId).textContent = `${entries.length} / 50`;
-      document.getElementById(listId).innerHTML = entries
+      const entries = Object.entries(snap.val() || {});
+      document.getElementById("player-count").textContent = `${entries.length} / 50`;
+      document.getElementById("lobby-list").innerHTML = entries
         .map(([id, p]) => `<span class="pill ${id === this.playerId ? "me" : ""}">${p.name}</span>`)
         .join("");
     });
+  },
+
+  listenAdminDashboard() {
+    // Track player states
+    playersRef.on("value", snap => {
+      const entries = Object.entries(snap.val() || {});
+      let lobby = 0, playing = 0, finished = 0;
+
+      document.getElementById("admin-player-count").textContent = `${entries.length} / 50`;
+      document.getElementById("admin-lobby-list").innerHTML = entries
+        .map(([, p]) => {
+          const st = p.state || "lobby";
+          if (st === "lobby") lobby++;
+          else if (st === "playing") playing++;
+          else if (st === "finished") finished++;
+          const label = st === "finished" ? "✓" : st === "playing" ? "▶" : "•";
+          return `<span class="pill ${st}">${label} ${p.name}</span>`;
+        })
+        .join("");
+
+      document.getElementById("stat-lobby").textContent = lobby;
+      document.getElementById("stat-playing").textContent = playing;
+      document.getElementById("stat-finished").textContent = finished;
+    });
+
+    // Keep latest results synced for CSV export
+    resultsRef.on("value", snap => {
+      const data = snap.val() || {};
+      this.latestResults = Object.values(data).sort((a, b) => {
+        if (b.correct !== a.correct) return b.correct - a.correct;
+        return a.time - b.time;
+      });
+    });
+  },
+
+  exportCSV() {
+    if (!this.latestResults.length) {
+      alert("No finished results to export yet.");
+      return;
+    }
+    const header = "Rank,Student,Mode,Correct,Total,Time(s)\n";
+    const rows = this.latestResults
+      .map((r, i) => `${i + 1},"${r.name.replace(/"/g, '""')}","${r.mode}",${r.correct},${QUESTIONS.length},${r.time.toFixed(2)}`)
+      .join("\n");
+
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `quiz-arena-leaderboard-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
 
   selectGame(modeKey) {
@@ -95,6 +217,10 @@ const CORE = {
     this.state = { index: 0, correct: 0 };
     document.getElementById("hud-mode").textContent = window.GAMES[modeKey].name;
     this.showScreen("screen-game");
+
+    if (this.playerId) {
+      playersRef.child(this.playerId).update({ state: "playing" });
+    }
 
     this.startTime = performance.now();
     clearInterval(this.timerInterval);
@@ -136,6 +262,7 @@ const CORE = {
     if (isCorrect) {
       this.state.correct++;
       btnEl.classList.add("correct");
+      SFX.play("correct");
       const msg = window.GAMES[this.currentMode].updateVisual(true, this.state);
       feedback.style.color = "var(--green)";
       feedback.textContent = msg;
@@ -143,6 +270,7 @@ const CORE = {
     } else {
       btnEl.classList.add("wrong");
       allBtns[qObj.answer].classList.add("correct");
+      SFX.play("wrong");
       const msg = window.GAMES[this.currentMode].updateVisual(false, this.state);
       feedback.style.color = "var(--red)";
       feedback.textContent = `${msg} (+1.0s penalty delay)`;
@@ -161,23 +289,25 @@ const CORE = {
 
   finishGame() {
     clearInterval(this.timerInterval);
+    SFX.play("finish");
     const totalTime = parseFloat(((performance.now() - this.startTime) / 1000).toFixed(2));
     const modeLabel = window.GAMES[this.currentMode].name.replace(/^[^\s]+\s/, "");
 
     document.getElementById("result-summary").textContent =
       `You finished ${modeLabel} with ${this.state.correct}/${QUESTIONS.length} correct in ${totalTime}s!`;
 
-    // Push score to live Firebase database
-    resultsRef.child(this.playerId).set({
-      name: this.playerName,
-      mode: modeLabel,
-      correct: this.state.correct,
-      time: totalTime
-    });
+    if (this.playerId) {
+      playersRef.child(this.playerId).update({ state: "finished" });
+      resultsRef.child(this.playerId).set({
+        name: this.playerName,
+        mode: modeLabel,
+        correct: this.state.correct,
+        time: totalTime
+      });
+    }
 
     this.showScreen("screen-leaderboard");
 
-    // Real-time live leaderboard listener
     resultsRef.on("value", snap => {
       const data = snap.val() || {};
       const board = Object.entries(data).map(([id, row]) => ({
@@ -186,7 +316,6 @@ const CORE = {
         isMe: id === this.playerId
       }));
 
-      // Rank by most correct answers first, then fastest time
       board.sort((a, b) => {
         if (b.correct !== a.correct) return b.correct - a.correct;
         return a.time - b.time;
