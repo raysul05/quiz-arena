@@ -90,10 +90,17 @@ const CORE = {
 
     document.getElementById("btn-admin-export").addEventListener("click", () => this.exportCSV());
 
-    document.getElementById("btn-admin-reset").addEventListener("click", () => {
-      if (confirm("Clear all players and leaderboard scores for a new round?")) {
-        roomRef.set({ status: "waiting", players: null, results: null });
+        document.getElementById("btn-admin-reset").addEventListener("click", async () => {
+      if (!confirm("Clear all players and leaderboard scores for a new round?")) return;
+      try {
+        await Promise.all([
+          statusRef.set("waiting"),
+          playersRef.remove(),
+          resultsRef.remove()
+        ]);
         document.getElementById("admin-status-text").textContent = "Room reset. Waiting for students...";
+      } catch (err) {
+        alert("Reset failed: " + err.message);
       }
     });
 
