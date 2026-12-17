@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Arena</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 1. LOGIN SCREEN -->
+    <section id="screen-login" class="screen active">
+      <span class="badge">Live Multiplayer • 50 Players</span>
+      <h1>Quiz Arena</h1>
+      <p>Enter your name or Matric ID to join the live waiting lobby.</p>
+      <input type="text" id="player-name" placeholder="e.g. Aina / D20261012" maxlength="24" />
+      <button class="btn btn-primary" id="btn-join">Join Lobby</button>
+
+      <div class="admin-toggle">
+        <button class="link-btn" id="btn-open-admin">I am the Game Master (Admin)</button>
+      </div>
+    </section>
+
+    <!-- 2. ADMIN PANEL SCREEN -->
+    <section id="screen-admin" class="screen">
+      <span class="badge">Game Master Control</span>
+      <h2>Admin Console</h2>
+      <p id="admin-status-text">Waiting for students to join...</p>
+
+      <div class="lobby-box">
+        <div class="lobby-header">
+          <strong>Students in Lobby</strong>
+          <span id="admin-player-count">0 / 50</span>
+        </div>
+        <div class="player-pills" id="admin-lobby-list"></div>
+      </div>
+
+      <button class="btn btn-admin" id="btn-admin-start">▶ Start Game for All Students</button>
+      <button class="btn btn-danger" id="btn-admin-reset">↺ Reset Room (Clear Players & Scores)</button>
+      <button class="btn btn-outline" id="btn-admin-back">Back to Login</button>
+    </section>
+
+    <!-- 3. STUDENT LOBBY SCREEN -->
+    <section id="screen-lobby" class="screen">
+      <span class="badge">Waiting for Game Master</span>
+      <h2>Live Lobby</h2>
+      <p>Stay on this page. As soon as the Game Master clicks Start, your game selector will open automatically.</p>
+      <div class="lobby-box">
+        <div class="lobby-header">
+          <strong>Connected Players</strong>
+          <span id="player-count">0 / 50</span>
+        </div>
+        <div class="player-pills" id="lobby-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. GAME SELECTION SCREEN -->
+    <section id="screen-select" class="screen">
+      <span class="badge">Choose Your Mode</span>
+      <h2>Pick 1 of 3 Mini-Games</h2>
+      <p>All 3 modes share the exact same 10 questions. Your timer starts the moment you pick a mode.</p>
+      <div class="game-grid">
+        <div class="game-card" data-mode="sprint">
+          <div class="game-icon">🏎️</div>
+          <h3>Sprint Race</h3>
+          <p>Clear 10 checkpoints with turbo boosts.</p>
+        </div>
+        <div class="game-card" data-mode="rocket">
+          <div class="game-icon">🚀</div>
+          <h3>Rocket Climb</h3>
+          <p>Ignite thruster stages to reach 100 km orbit.</p>
+        </div>
+        <div class="game-card" data-mode="siege">
+          <div class="game-icon">🏰</div>
+          <h3>Castle Siege</h3>
+          <p>Fire 10 cannon volleys at the fortress wall.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ACTIVE GAME STAGE -->
+    <section id="screen-game" class="screen">
+      <div class="hud">
+        <span id="hud-mode">Mode</span>
+        <span id="hud-progress">Q 1 / 10</span>
+        <span class="timer" id="hud-timer">0.0s</span>
+      </div>
+      <div id="game-stage"></div>
+    </section>
+
+    <!-- 6. LIVE LEADERBOARD SCREEN -->
+    <section id="screen-leaderboard" class="screen">
+      <span class="badge">Live Rankings</span>
+      <h2>Leaderboard</h2>
+      <p id="result-summary">Waiting for results...</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student</th>
+              <th>Mode</th>
+              <th>Score</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Firebase Compat SDKs (Works directly on GitHub Pages / Vercel with no bundler) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <!-- App Modules -->
+  <script src="firebase-config.js"></script>
+  <script src="questions.js"></script>
+  <script src="games/sprint.js"></script>
+  <script src="games/rocket.js"></script>
+  <script src="games/siege.js"></script>
+  <script src="core.js"></script>
+</body>
+</html>
