@@ -171,6 +171,32 @@ const CORE = {
       const box = document.getElementById("answer-review");
       box.style.display = box.style.display === "none" ? "block" : "none";
     });
+
+  //back to login
+        document.getElementById("btn-back-login").addEventListener("click", () => {
+      clearInterval(this.timerInterval);
+      statusRef.off("value");
+      playersRef.off("value");
+      resultsRef.off("value");
+
+      sessionStorage.removeItem("quiz_arena_session");
+
+      this.playerId = null;
+      this.playerName = "";
+      this.currentMode = null;
+      this.hasStarted = false;
+      this.isFinished = false;
+      this.shuffledQuestions = [];
+      this.answerHistory = [];
+      this.state = { index: 0, correct: 0, streak: 0, bestStreak: 0 };
+
+      document.getElementById("player-name").value = "";
+      document.getElementById("login-error").textContent = "";
+      document.getElementById("answer-review").style.display = "none";
+
+      this.showScreen("screen-login");
+    });
+
         // Collapsible QR Toggle
     document.getElementById("btn-toggle-qr").addEventListener("click", () => {
       const body = document.getElementById("qr-collapse-body");
