@@ -1,47 +1,80 @@
 const QUESTIONS = [
+  // Part A: Multiple-Choice Questions (MCQ)
   {
-    q: "Which protocol is used to load web pages securely over HTTPS?",
-    options: ["TLS / SSL over HTTP", "FTP", "SMTP", "ICMP"],
-    answer: 0
-  },
-  {
-    q: "HTML is considered a programming language.",
-    options: ["True", "False"],
+    q: 'What does "MCQ" stand for?',
+    options: [
+      "Multi-Choice Quiz",
+      "Multiple-Choice Question",
+      "Main Content Question",
+      "Multiple-Check Quiz"
+    ],
     answer: 1
   },
   {
-    q: "What does CSS stand for?",
-    options: ["Creative Style System", "Cascading Style Sheets", "Computer Syntax Styling", "Central Sheet Script"],
-    answer: 1
-  },
-  {
-    q: "GitHub Pages and Vercel can host static HTML/CSS/JS websites for free.",
-    options: ["True", "False"],
-    answer: 0
-  },
-  {
-    q: "Which JavaScript method adds a new item to the end of an array?",
-    options: ["pop()", "shift()", "push()", "slice()"],
+    q: "In an MCQ, what is the correct answer called?",
+    options: [
+      "The stem",
+      "The distractor",
+      "The key",
+      "The note"
+    ],
     answer: 2
   },
   {
-    q: "In CSS Flexbox, which property centers items horizontally along the main axis?",
-    options: ["align-items", "justify-content", "flex-wrap", "position"],
+    q: "What is the main advantage of using MCQs in a test?",
+    options: [
+      "They are very easy and fast to grade.",
+      "Students can write long essays.",
+      "They test speaking skills.",
+      "Students cannot guess the answer."
+    ],
+    answer: 0
+  },
+  {
+    q: "How many correct answers does a standard MCQ usually have?",
+    options: [
+      "None",
+      "One",
+      "Two",
+      "Three"
+    ],
     answer: 1
   },
   {
-    q: "A 'True/False' question in our schema uses an array of 2 options.",
-    options: ["True", "False"],
-    answer: 0
-  },
-  {
-    q: "Which HTTP status code means 'Not Found'?",
-    options: ["200", "301", "404", "500"],
+    q: "Which word is used to describe the wrong options in an MCQ?",
+    options: [
+      "Stems",
+      "Keys",
+      "Distractors",
+      "Titles"
+    ],
     answer: 2
   },
+
+  // Part B: True / False Questions
   {
-    q: "In a tie-breaker leaderboard, equal scores are ranked by fastest completion time.",
+    q: "A multiple-choice question usually has a question (or problem) followed by several options.",
     options: ["True", "False"],
     answer: 0
+  },
+  {
+    q: "In an MCQ, students have to write a full paragraph for their answer.",
+    options: ["True", "False"],
+    answer: 1
+  },
+  {
+    q: "MCQs are graded objectively, meaning two different teachers will give the same score.",
+    options: ["True", "False"],
+    answer: 0
+  },
+  {
+    q: "Students can still guess the correct answer in an MCQ even if they do not know it.",
+    options: ["True", "False"],
+    answer: 0
+  },
+  {
+    q: "The wrong options in an MCQ should be completely silly and unrelated to the topic.",
+    options: ["True", "False"],
+    answer: 1
   }
 ];
