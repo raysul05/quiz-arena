@@ -4,29 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quiz Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app">
     <!-- 1. LOGIN SCREEN -->
     <section id="screen-login" class="screen active">
-      <span class="badge">Live Multiplayer • 50 Players</span>
-      <h1>Quiz Arena</h1>
-      <p>Enter your name or Matric ID to join the live waiting lobby.</p>
-      <input type="text" id="player-name" placeholder="e.g. Aina / D20261012" maxlength="24" />
-      <button class="btn btn-primary" id="btn-join">Join Lobby</button>
+      <div class="brand-header">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
+        <div>
+          <h1>Quiz Arena</h1>
+          <p class="subtitle">Enter your name or Matric ID to join the waiting lobby</p>
+        </div>
+      </div>
+      <div class="login-form">
+        <input type="text" id="player-name" placeholder="Name or Matric ID" maxlength="24" />
+        <button class="btn btn-primary" id="btn-join">Join Lobby</button>
+      </div>
       <p id="login-error" class="error-msg"></p>
 
       <div class="admin-toggle">
-        <button class="link-btn" id="btn-open-admin">I am the Game Master (Admin)</button>
+        <button class="link-btn" id="btn-open-admin">Host as Game Master</button>
       </div>
     </section>
 
     <!-- 2. ADMIN PANEL SCREEN -->
     <section id="screen-admin" class="screen">
-      <span class="badge">Game Master Control</span>
-      <h2>Admin Console</h2>
-      <p id="admin-status-text">Waiting for students to join...</p>
+      <div class="screen-header">
+        <div>
+          <h2>Admin Console</h2>
+          <p id="admin-status-text" class="status-line">Waiting for students to join</p>
+        </div>
+        <span class="live-indicator" aria-hidden="true"><span class="live-dot"></span>Live</span>
+      </div>
 
       <div class="admin-stats">
         <div class="stat-box">
@@ -43,19 +58,19 @@
         </div>
       </div>
 
-        <div class="lobby-box" style="padding: 12px 16px;">
+        <div class="lobby-box qr-panel">
         <button class="btn-collapse" id="btn-toggle-qr">
-          <span>📱 Show Join QR Code</span>
+          <span>Show Join QR Code</span>
           <span id="qr-arrow">▾</span>
         </button>
 
-        <div id="qr-collapse-body" style="display: none; margin-top: 12px;">
-          <div class="qr-box" style="margin-bottom: 0;">
-            <img id="admin-qr-img" alt="Scan to Join Lobby" width="130" height="130" title="Click to zoom" style="cursor: zoom-in;" />
+        <div id="qr-collapse-body" class="qr-collapse-body" style="display: none;">
+          <div class="qr-box">
+            <img id="admin-qr-img" alt="Scan to Join Lobby" width="130" height="130" title="Click to zoom" />
             <div>
-              <strong style="display:block; margin-bottom:4px;">Scan to Join</strong>
-              <p id="admin-join-url" style="font-size:12px; margin-bottom:6px; word-break:break-all;"></p>
-              <span style="font-size:11px; color:var(--accent);">Click QR code to zoom in</span>
+              <strong class="qr-title">Scan to Join</strong>
+              <p id="admin-join-url" class="qr-url"></p>
+              <span class="qr-hint">Click QR code to zoom</span>
             </div>
           </div>
         </div>
@@ -77,19 +92,25 @@
         </div>
         <div class="mode-stats" id="admin-mode-stats">
           <div class="mode-stat-card">
-            <span class="mode-stat-icon">🏎️</span>
+            <span class="mode-stat-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+            </span>
             <strong>Drag Race</strong>
             <span id="mode-sprint-count">0 players</span>
             <small id="mode-sprint-avg">Avg: -</small>
           </div>
           <div class="mode-stat-card">
-            <span class="mode-stat-icon">💎</span>
+            <span class="mode-stat-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
             <strong>Vault Breaker</strong>
             <span id="mode-rocket-count">0 players</span>
             <small id="mode-rocket-avg">Avg: -</small>
           </div>
           <div class="mode-stat-card">
-            <span class="mode-stat-icon">🛡️</span>
+            <span class="mode-stat-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
             <strong>Tower Defense</strong>
             <span id="mode-siege-count">0 players</span>
             <small id="mode-siege-avg">Avg: -</small>
@@ -103,7 +124,7 @@
           <strong>Live Leaderboard</strong>
           <span id="admin-leaderboard-count">0 finished</span>
         </div>
-        <div class="table-wrap" style="max-height: 240px; margin-top: 8px;">
+        <div class="table-wrap admin-table-wrap">
           <table>
             <thead>
               <tr>
@@ -116,24 +137,25 @@
               </tr>
             </thead>
             <tbody id="admin-leaderboard-body">
-              <tr><td colspan="6" style="color:var(--muted); text-align:center;">No results yet.</td></tr>
+              <tr><td colspan="6" class="empty-row">No results yet</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <button class="btn btn-admin" id="btn-admin-start">▶ Start Game (Locks Late Joins)</button>
-      <button class="btn btn-warn" id="btn-admin-end">⏹ Force End Round (Send All to Leaderboard)</button>
-      <button class="btn btn-primary" id="btn-admin-export" style="margin-top:10px;">⬇ Export Leaderboard (.csv)</button>
-      <button class="btn btn-danger" id="btn-admin-reset">↺ Reset Room (Clear Players & Scores)</button>
-      <button class="btn btn-outline" id="btn-admin-back">Back to Login</button>
+      <div class="admin-actions">
+        <button class="btn btn-admin btn-start-hero" id="btn-admin-start">Start Game</button>
+        <button class="btn btn-warn" id="btn-admin-end">End Round</button>
+        <button class="btn btn-primary" id="btn-admin-export">Export CSV</button>
+        <button class="btn btn-danger" id="btn-admin-reset">Reset Room</button>
+        <button class="btn btn-outline" id="btn-admin-back">Back to Login</button>
+      </div>
       </section>
 
     <!-- 3. STUDENT LOBBY SCREEN -->
     <section id="screen-lobby" class="screen">
-      <span class="badge">Waiting for Game Master</span>
       <h2>Live Lobby</h2>
-      <p>Stay on this page. As soon as the Game Master clicks Start, your game selector will open automatically.</p>
+      <p>Stay on this page. Your mode selector opens automatically when the Game Master starts.</p>
       <div class="lobby-box">
         <div class="lobby-header">
           <strong>Connected Players</strong>
@@ -145,24 +167,29 @@
 
     <!-- 4. GAME SELECTION SCREEN -->
     <section id="screen-select" class="screen">
-      <span class="badge">Choose Your Mode</span>
-      <h2>Pick 1 of 3 Mini-Games</h2>
-      <p>All 3 modes share the exact same 10 questions. Your timer starts the moment you pick a mode.</p>
+      <h2>Choose Your Mode</h2>
+      <p>All three modes share the same 10 questions. Your timer starts when you pick a mode.</p>
             <div class="game-grid">
-        <div class="game-card" data-mode="sprint">
-          <div class="game-icon">🏎️</div>
+        <div class="game-card" data-mode="sprint" tabindex="0" role="button">
+          <div class="game-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          </div>
           <h3>Drag Race</h3>
-          <p>Outrun the live AI pace car with nitro boosts.</p>
+          <p>Outrun the live AI pace car with nitro boosts</p>
         </div>
-        <div class="game-card" data-mode="rocket">
-          <div class="game-icon">💎</div>
+        <div class="game-card" data-mode="rocket" tabindex="0" role="button">
+          <div class="game-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
           <h3>Vault Breaker</h3>
-          <p>Crack 10 glowing security locks for loot.</p>
+          <p>Crack 10 security locks to claim the vault</p>
         </div>
-        <div class="game-card" data-mode="siege">
-          <div class="game-icon">🛡️</div>
+        <div class="game-card" data-mode="siege" tabindex="0" role="button">
+          <div class="game-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
           <h3>Tower Defense</h3>
-          <p>Blast 10 incoming waves to hold your shield.</p>
+          <p>Blast 10 incoming waves to hold your shield</p>
         </div>
       </div>
     </section>
@@ -173,9 +200,9 @@
         <span id="hud-mode">Mode</span>
         <span id="hud-progress">Q 1 / 10</span>
         <span class="streak-badge" id="hud-streak" style="display:none;">🔥 0x</span>
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div class="hud-right">
           <span class="timer" id="hud-timer">0.0s</span>
-          <button class="mute-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+          <button class="mute-btn" id="btn-mute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         </div>
       </div>
       <div id="game-stage"></div>
@@ -183,9 +210,8 @@
 
     <!-- 6. LIVE LEADERBOARD SCREEN -->
     <section id="screen-leaderboard" class="screen">
-      <span class="badge">Live Rankings</span>
       <h2>Leaderboard</h2>
-      <p id="result-summary">Waiting for results...</p>
+      <p id="result-summary">Waiting for results</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -201,7 +227,7 @@
           <tbody id="leaderboard-body"></tbody>
         </table>
       </div>
-       <button class="btn btn-outline" id="btn-toggle-review">📋 Review My Answers</button>
+       <button class="btn btn-outline" id="btn-toggle-review">Review My Answers</button>
       <div id="answer-review" class="review-box" style="display:none;"></div>
     </section>
   </div>
@@ -209,8 +235,8 @@
   <div id="qr-modal" class="qr-modal">
     <div class="qr-modal-content">
       <img id="qr-modal-img" alt="Zoomed QR Code" />
-      <p id="qr-modal-url" style="margin: 12px 0 0; color: #0f172a; font-weight: 600; font-size: 14px; word-break: break-all;"></p>
-      <span style="display:block; margin-top:6px; font-size:12px; color:#64748b;">Click anywhere to close</span>
+      <p id="qr-modal-url" class="qr-modal-url"></p>
+      <span class="qr-modal-hint">Click anywhere to close</span>
     </div>
   </div>
 
